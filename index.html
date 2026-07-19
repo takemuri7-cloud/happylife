@@ -208,8 +208,8 @@
           </div>
         </div>
         <div class="xp-info">
-          <p id="xpText">0 / 8 XP</p>
-          <p id="xpRemainText">次のレベルまで あと 8 XP</p>
+          <p id="xpText">0 / 10 XP</p>
+          <p id="xpRemainText">次のレベルまで あと 10 XP</p>
         </div>
       </div>
 
@@ -269,16 +269,21 @@
 
   /* ==========================================================
      【可変パラメータ】XPカーブ・XP付与量はここで調整可能。
-     ・XP_CURVE_BASE / XP_CURVE_EXP はべき乗カーブ requiredForLevel(L) = BASE * L^EXP を決める。
-     ・EXP は 1.0 より大きくすること（1.0以下だと直線的〜逓減カーブになり、
-       「レベルが上がるほど重くなる」という要件を満たせない）。
-     ・現在値は「レベル99到達までの累計必要XPが約6000前後」になるよう調整済み。
+     requiredForLevel(L) = XP_CURVE_OFFSET + XP_CURVE_K * L^XP_CURVE_EXP
+
+     ・XP_CURVE_OFFSET：全レベル共通の基礎必要XP。ENTRY_XPに近い値にすることで、
+       低レベル帯でも「1回の記録＝おおよそ1レベル」になり、1回の記録で
+       いきなり何レベルも飛んでしまう挙動を防ぐ。
+     ・XP_CURVE_K / XP_CURVE_EXP：レベルが上がるほど必要XPが増加する、べき乗の伸び幅。
+       EXP は 1.0 より大きくすること（1.0以下だと高レベル帯が重くならない）。
+     ・現在値は「レベル99到達までの累計必要XPが約6800前後」になるよう調整済み。
        1件あたりENTRY_XP=12の場合、平均3〜4件/日のペースで約4〜5ヶ月ほどでレベル99に到達する想定。
      ========================================================== */
   const CONFIG = {
     LEVEL_CAP: 99,
-    XP_CURVE_BASE: 0.55,
-    XP_CURVE_EXP: 1.2,
+    XP_CURVE_OFFSET: 10,
+    XP_CURVE_K: 0.1,
+    XP_CURVE_EXP: 1.6,
     ENTRY_XP: 12,
   };
 
@@ -287,7 +292,9 @@
   /* ---------------- XPカーブ計算 ---------------- */
   function xpRequiredForLevel(level) {
     // レベルlevelからlevel+1へ上がるために必要なXP量
-    return Math.max(1, Math.round(CONFIG.XP_CURVE_BASE * Math.pow(level, CONFIG.XP_CURVE_EXP)));
+    return Math.max(1, Math.round(
+      CONFIG.XP_CURVE_OFFSET + CONFIG.XP_CURVE_K * Math.pow(level, CONFIG.XP_CURVE_EXP)
+    ));
   }
 
   // 各レベル到達に必要な累計XPのしきい値テーブル（1回だけ構築）
